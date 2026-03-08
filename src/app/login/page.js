@@ -4,8 +4,7 @@ import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
-import { toast, Flip } from "react-toastify";
+import { Phone, Lock, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { fetcher } from "@/lib/fetcher";
 import { useRouter } from "next/navigation";
@@ -17,7 +16,7 @@ const LoginPage = () => {
   const { login } = useUser();
   const validationSchema = Yup.object({
     email: Yup.string()
-      .email("Invalid email format")
+      .email("Enter a valid email")
       .required("Email is required"),
     password: Yup.string()
       .min(6, "Password must be at least 6 characters")
@@ -26,7 +25,7 @@ const LoginPage = () => {
 
   const handleSubmit = async (values, { setSubmitting }) => {
     try {
-      const response = await fetcher("/api/auth/login", "POST", values);
+      const response = await fetcher("/auth/login", "POST", values);
 
       localStorage.setItem("token", response.token);
 
@@ -41,7 +40,7 @@ const LoginPage = () => {
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col justify-center items-center min-h-screen px-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 max-w-md">
+      <div className="bg-white dark:bg-gray-800 rounded-md shadow-2xl md:p-8 p-4 max-w-md">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full mb-4">
             <Lock className="w-8 h-8 text-white" />
@@ -73,12 +72,12 @@ const LoginPage = () => {
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
+                  <Phone className="absolute left-3 top-4 h-4 w-4 text-muted-foreground" />
                   <Field
                     name="email"
                     type="email"
                     placeholder="Enter your email"
-                    className="pl-10 h-12 text-base w-full border-2 bg-white text-black dark:bg-white dark:text-black rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="pl-10 h-12 text-base w-full border-2 bg-white text-black dark:bg-white dark:text-black rounded-md transition-colors"
                     as={Input}
                   />
                 </div>
@@ -103,7 +102,7 @@ const LoginPage = () => {
                     name="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
-                    className="pl-10 pr-10 h-12 text-base w-full border-2 bg-white text-black dark:bg-white dark:text-black rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    className="pl-10 pr-10 h-12 text-base w-full border-2 bg-white text-black dark:bg-white dark:text-black rounded-md transition-colors"
                     as={Input}
                   />
                   <button
@@ -154,7 +153,7 @@ const LoginPage = () => {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full text-base py-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 rounded-lg font-semibold"
+                className="w-full text-base py-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 rounded-md font-semibold"
               >
                 {isSubmitting ? (
                   <div className="flex items-center justify-center">

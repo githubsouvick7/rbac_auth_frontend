@@ -45,6 +45,7 @@ export function MultiSelect({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          type="button"
           variant="outline"
           role="combobox"
           className="w-full h-9 justify-between"
@@ -67,7 +68,8 @@ export function MultiSelect({
           <CommandGroup className="max-h-60 overflow-y-auto">
             {options.map((item) => {
               const itemValue = String(item[valueKey])
-              const itemLabel = item[labelKey]
+              const itemLabel =
+                item[labelKey] || item.name || item.brand_name || item.model_name || "Unknown"
               const isSelected = value.includes(itemValue)
 
               return (

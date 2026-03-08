@@ -12,7 +12,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Edit, Plus, Trash } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import ImageUploader from "@/components/layout/ImageUploader";
 import ConfirmDialog from "@/components/layout/ConfirmDialog";
 import { fetcher } from "@/lib/fetcher";
@@ -28,8 +28,8 @@ export default function Brands() {
   // ================= FETCH =================
   const fetchBrands = async () => {
     try {
-      const res = await fetcher("/api/brand/getBrands");
-      setItems(res.data);
+      const res = await fetcher("/brands");
+      setItems(res.data || res || []);
     } catch (err) {
       toast.error(err.message);
     }
@@ -41,7 +41,7 @@ export default function Brands() {
 
   // ================= SEARCH FILTER =================
   const filteredItems = items.filter((item) =>
-    item.brand_name?.toLowerCase().includes(search.toLowerCase()),
+    (item.name || item.brand_name || "").toLowerCase().includes(search.toLowerCase()),
   );
 
   // ================= ADD =================
@@ -50,12 +50,12 @@ export default function Brands() {
     if (!brandName.trim()) return;
 
     try {
-      const res = await fetcher("/api/brand/createBrand", "POST", {
-        brand_name: brandName,
-        image,
-      });
+      const formData = new FormData();
+      formData.append("name", brandName);
+      if (image instanceof File) formData.append("image", image);
+      const res = await fetcher("/brands", "POST", formData);
 
-      setItems((prev) => [res.data, ...prev]);
+      setItems((prev) => [res.data || res, ...prev]);
       setBrandName("");
       setImage("");
       toast.success("Brand added");
@@ -68,13 +68,13 @@ export default function Brands() {
   const handleUpdate = async () => {
     try {
       const res = await fetcher(
-        `/api/brand/updateBrand/${editItem._id}`,
+        `/brands/${editItem._id}`,
         "PUT",
-        editItem,
+        { name: editItem.name || editItem.brand_name },
       );
 
       setItems((prev) =>
-        prev.map((item) => (item._id === editItem._id ? res.data : item)),
+        prev.map((item) => (item._id === editItem._id ? (res.data || res) : item)),
       );
 
       setEditItem(null);
@@ -87,7 +87,7 @@ export default function Brands() {
   // ================= DELETE =================
   const handleDelete = async () => {
     try {
-      await fetcher(`/api/brand/deleteBrand/${deleteItem._id}`, "DELETE");
+      await fetcher(`/brands/${deleteItem._id}`, "DELETE");
 
       setItems((prev) => prev.filter((item) => item._id !== deleteItem._id));
 
@@ -103,13 +103,12 @@ export default function Brands() {
       {/* ================= ADD BRAND ================= */}
       <form
         onSubmit={handleAdd}
-        className="bg-card border rounded-2xl p-6 shadow-sm"
+        className="bg-card border rounded-2xl p-2 md:p-6 shadow-sm"
       >
         <h3 className="font-semibold mb-4">Add Brand</h3>
 
-        <div className="flex items-center gap-4">
-          <div className="space-y-2 w-80">
-            <Label>Brand Name</Label>
+        <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="space-y-2 md:w-80 w-60">
             <Input
               value={brandName}
               onChange={(e) => setBrandName(e.target.value)}
@@ -118,26 +117,27 @@ export default function Brands() {
           </div>
 
           <ImageUploader value={image} onChange={setImage} />
-          <Button type="submit" className="mt-4">
-            Submit
-          </Button>
-          <Button
-          variant="destructive"
-            type="button"
-            className="mt-4"
-            onClick={() => {
-              setBrandName("");
-              setImage("");
-            }}
-          >
-            Cancel
-          </Button>
+          <div className="flex gap-3 items-center justify-end">
+            <Button type="submit">
+              Submit
+            </Button>
+            <Button
+              variant="destructive"
+              type="button"
+              onClick={() => {
+                setBrandName("");
+                setImage("");
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       </form>
 
       {/* ================= BRAND LIST ================= */}
-      <div className="bg-card border rounded-2xl p-6 shadow-sm">
-        <h3 className="font-semibold mb-4">Brand List</h3>
+      <div className="bg-card border rounded-2xl p-2 shadow-sm">
+        <h3 className="font-semibold mb-4 px-2">Brand List</h3>
 
         {/* Search */}
         <div className="mb-4">
@@ -164,13 +164,13 @@ export default function Brands() {
                 <tr key={item._id} className="border-b">
                   <td className=" p-2">{index + 1}</td>
 
-                  <td className=" p-2 font-semibold">{item.brand_name}</td>
+                  <td className=" p-2 font-semibold">{item.name || item.brand_name}</td>
 
                   <td className=" p-2">
                     {item.image ? (
                       <img
                         src={item.image}
-                        alt={item.brand_name}
+                        alt={item.name || item.brand_name}
                         className="h-10 w-10 object-contain"
                       />
                     ) : (
@@ -215,11 +215,11 @@ export default function Brands() {
 
           <div className="space-y-4">
             <Input
-              value={editItem?.brand_name || ""}
+              value={editItem?.name || editItem?.brand_name || ""}
               onChange={(e) =>
                 setEditItem({
                   ...editItem,
-                  brand_name: e.target.value,
+                  name: e.target.value,
                 })
               }
             />

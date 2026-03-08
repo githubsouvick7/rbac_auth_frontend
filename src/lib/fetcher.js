@@ -1,8 +1,10 @@
 "use client";
 import axios from "axios";
 
-const BASE_URL =
-  "https://api-smart-mobile-service.onrender.com";
+// const BASE_URL =
+//   "https://api-smart-mobile-service.onrender.com";
+
+const BASE_URL = "http://localhost:5001/api";
 
 export const fetcher = async (
   endpoint,
@@ -16,12 +18,14 @@ export const fetcher = async (
         ? localStorage.getItem("token")
         : null;
 
+    const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+
     const response = await axios({
       url: `${BASE_URL}${endpoint}`,
       method,
       data,
       headers: {
-        "Content-Type": "application/json",
+        ...(!isFormData && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...customHeaders,
       },

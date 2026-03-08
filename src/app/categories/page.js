@@ -12,7 +12,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Edit, Plus, Trash } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import ConfirmDialog from "@/components/layout/ConfirmDialog";
 import ImageUploader from "@/components/layout/ImageUploader";
 import { fetcher } from "@/lib/fetcher";
@@ -26,8 +26,8 @@ export default function Categories() {
 
   const refresh = async () => {
     try {
-      const res = await fetcher("/api/category/getCategories");
-      setItems(res.data);
+      const res = await fetcher("/categories");
+      setItems(res.data || res || []);
     } catch (error) {
       toast.error("Failed to fetch categories");
     }
@@ -42,12 +42,10 @@ export default function Categories() {
     if (!name.trim()) return;
 
     try {
-      const res = await fetcher("/api/category/createCategory", "post", {
-        category_name: name,
-        image: image,
-      });
-
-      if (!res.ok) throw new Error();
+      const formData = new FormData();
+      formData.append("name", name);
+      if (image instanceof File) formData.append("image", image);
+      await fetcher("/categories", "post", formData);
 
       setName("");
       setImage("");
@@ -60,19 +58,16 @@ export default function Categories() {
 
   const handleUpdate = async () => {
     if (!editItem) return;
-    const payload = {
-      category_name: editItem.name,
-      image: editItem.image,
+      const payload = {
+      name: editItem.name || editItem.category_name,
     };
 
     try {
-      const res = await fetcher(
-        `/api/category/updateCategory/${editItem._id}`,
+      await fetcher(
+        `/categories/${editItem._id}`,
         "put",
         payload,
       );
-
-      if (!res.ok) throw new Error();
 
       setEditItem(null);
       refresh();
@@ -87,12 +82,10 @@ export default function Categories() {
     if (!deleteItem) return;
 
     try {
-      const res = await fetcher(
-        `/api/category/deleteCategory/${deleteItem._id}`,
+      await fetcher(
+        `/categories/${deleteItem._id}`,
         "delete",
       );
-
-      if (!res.ok) throw new Error();
 
       setDeleteItem(null);
       refresh();
@@ -113,7 +106,6 @@ export default function Categories() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>Name</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -148,7 +140,7 @@ export default function Categories() {
               >
                 <td className="px-4 py-3 font-medium w-40">{index + 1}</td>
 
-                <td className="px-4 py-3">{item.category_name}</td>
+                <td className="px-4 py-3">{item.name || item.category_name}</td>
 
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
@@ -184,7 +176,7 @@ export default function Categories() {
             <div className="space-y-2">
               <Label>Name</Label>
               <Input
-                value={editItem?.name || ""}
+                value={editItem?.name || editItem?.category_name || ""}
                 onChange={(e) =>
                   setEditItem({
                     ...editItem,

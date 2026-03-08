@@ -1,7 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "sonner";
+import "react-quill-new/dist/quill.snow.css";
+import "react-toastify/dist/ReactToastify.css";
 import { UserProvider } from "@/context/usercontext";
+import ToastProvider from "@/components/layout/ToastProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,7 +28,7 @@ export default function RootLayout({ children }) {
       >
         <UserProvider>
           {children}
-          <Toaster position="top-right" />
+          <ToastProvider />
         </UserProvider>
       </body>
     </html>

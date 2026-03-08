@@ -18,8 +18,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Edit, Pencil, Plus, Trash, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Edit, Plus, Trash } from "lucide-react";
+import { toast } from "react-toastify";
 import ImageUploader from "@/components/layout/ImageUploader";
 import ConfirmDialog from "@/components/layout/ConfirmDialog";
 import { fetcher } from "@/lib/fetcher";
@@ -28,28 +28,22 @@ export default function Models() {
   const [items, setItems] = useState([]);
   const [brands, setBrands] = useState([]);
   const [search, setSearch] = useState("");
-
   const [form, setForm] = useState({
-    brand_id: "",
+    brand: "",
     name: "",
-    model_name: "",
     image: "",
   });
-
   const [editItem, setEditItem] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
-
-  // ================= FETCH =================
 
   const fetchData = async () => {
     try {
       const [modelRes, brandRes] = await Promise.all([
-        fetcher("/api/model/getModels"),
-        fetcher("/api/brand/getBrands"),
+        fetcher("/models"),
+        fetcher("/brands"),
       ]);
-
-      setItems(modelRes.data);
-      setBrands(brandRes.data);
+      setItems(modelRes.data || modelRes || []);
+      setBrands(brandRes.data || brandRes || []);
     } catch (err) {
       toast.error(err.message);
     }
@@ -58,54 +52,48 @@ export default function Models() {
   useEffect(() => {
     fetchData();
   }, []);
-  console.log(items);
-  // ================= HELPERS =================
-
-  const getBrandName = (id) =>
-    brands.find((b) => b._id === id)?.brand_name || "—";
 
   const filteredItems = items.filter((item) =>
-    item.model_name?.toLowerCase().includes(search.toLowerCase()),
+    (item.name || item.model_name || "")
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   );
-
-  // ================= ADD =================
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (!form.model_name.trim() || !form.brand_id) return;
+    if (!form.name.trim() || !form.brand) return;
 
     try {
-      const res = await fetcher("/api/model/createModel", "POST", form);
+      const formData = new FormData();
+      formData.append("name", form.name);
+      formData.append("brand", form.brand);
+      if (form.image instanceof File) formData.append("image", form.image);
 
-      setItems((prev) => [res.data, ...prev]);
-      setForm({
-        brand_id: "",
-        model_name: "",
-        model_name: "",
-        image: "",
-      });
-      fetchData();
-
+      const res = await fetcher("/models", "POST", formData);
+      setItems((prev) => [res.data || res, ...prev]);
+      setForm({ brand: "", name: "", image: "" });
       toast.success("Model added");
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  // ================= UPDATE =================
-
   const handleUpdate = async () => {
+    if (!editItem?._id) return;
     try {
-      const res = await fetcher(
-        `/api/model/updateModel/${editItem._id}`,
-        "PUT",
-        editItem,
-      );
+      const payload = {
+        name: editItem.name || editItem.model_name,
+        brand:
+          editItem.brand?._id ||
+          editItem.brand_id?._id ||
+          editItem.brand_id ||
+          editItem.brand,
+      };
+      const res = await fetcher(`/models/${editItem._id}`, "PUT", payload);
 
       setItems((prev) =>
-        prev.map((item) => (item._id === editItem._id ? res.data : item)),
+        prev.map((item) => (item._id === editItem._id ? (res.data || res) : item)),
       );
-
       setEditItem(null);
       toast.success("Model updated");
     } catch (err) {
@@ -113,14 +101,11 @@ export default function Models() {
     }
   };
 
-  // ================= DELETE =================
-
   const handleDelete = async () => {
+    if (!deleteItem?._id) return;
     try {
-      await fetcher(`/api/model/deleteModel/${deleteItem._id}`, "DELETE");
-
+      await fetcher(`/models/${deleteItem._id}`, "DELETE");
       setItems((prev) => prev.filter((item) => item._id !== deleteItem._id));
-
       setDeleteItem(null);
       toast.success("Model deleted");
     } catch (err) {
@@ -130,19 +115,15 @@ export default function Models() {
 
   return (
     <div className="space-y-6">
-      {/* ================= ADD MODEL ================= */}
-      <form
-        onSubmit={handleAdd}
-        className="bg-card border rounded-2xl p-6 shadow-sm"
-      >
+      <form onSubmit={handleAdd} className="bg-card border rounded-2xl p-6 shadow-sm">
         <h3 className="font-semibold mb-4">Add Model</h3>
 
         <div className="grid md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label>Brand</Label>
             <Select
-              value={form.brand_id}
-              onValueChange={(v) => setForm({ ...form, brand_id: v })}
+              value={form.brand}
+              onValueChange={(value) => setForm({ ...form, brand: value })}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select brand" />
@@ -150,7 +131,7 @@ export default function Models() {
               <SelectContent>
                 {brands.map((brand) => (
                   <SelectItem key={brand._id} value={brand._id}>
-                    {brand.brand_name}
+                    {brand.name || brand.brand_name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -166,20 +147,6 @@ export default function Models() {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>Model Number</Label>
-            <Input
-              value={form.model_name}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  model_name: e.target.value,
-                })
-              }
-              placeholder="Model number"
-            />
-          </div>
-
           <ImageUploader
             value={form.image}
             onChange={(img) => setForm({ ...form, image: img })}
@@ -192,7 +159,6 @@ export default function Models() {
         </Button>
       </form>
 
-      {/* ================= MODEL LIST ================= */}
       <div className="bg-card border rounded-2xl p-6 shadow-sm">
         <h3 className="font-semibold mb-4">Model List</h3>
 
@@ -210,46 +176,46 @@ export default function Models() {
               <th className="border p-2">SL</th>
               <th className="border p-2">Brand</th>
               <th className="border p-2">Model Name</th>
-              <th className="border p-2">Model Number</th>
               <th className="border p-2">Image</th>
               <th className="border p-2 text-center">Actions</th>
             </tr>
           </thead>
-
           <tbody>
             {filteredItems.length > 0 ? (
               filteredItems.map((item, index) => (
                 <tr key={item._id}>
-                  <td className=" p-2">{index + 1}</td>
-
-                  <td className=" p-2">{item.brand_id?.brand_name || "—"}</td>
-
-                  <td className=" p-2 font-semibold">{item.model_name}</td>
-
-                  <td className=" p-2"></td>
-                  <td className=" p-2">
-                    {item.model_image ? (
+                  <td className="p-2">{index + 1}</td>
+                  <td className="p-2">
+                    {item.brand?.name ||
+                      item.brand_id?.name ||
+                      item.brand_id?.brand_name ||
+                      "—"}
+                  </td>
+                  <td className="p-2 font-semibold">{item.name || item.model_name}</td>
+                  <td className="p-2">
+                    {item.image || item.model_image ? (
                       <img
-                        src={item.model_image}
+                        src={item.image || item.model_image}
+                        alt={item.name || item.model_name}
                         className="h-10 w-10 rounded object-cover"
                       />
                     ) : (
                       "—"
                     )}
                   </td>
-
-                  <td className=" p-2">
+                  <td className="p-2">
                     <div className="flex justify-center gap-3">
                       <button
-                        className="p-2 text-sm border flex gap-2 items-center justify-end rounded-full bg-black text-white"
+                        className="p-2 text-sm border rounded-full bg-black text-white"
                         onClick={() => setEditItem(item)}
+                        type="button"
                       >
                         <Edit className="h-4 w-4" />
                       </button>
-
                       <button
-                        className="p-2 text-sm border flex gap-2 items-center justify-end rounded-full bg-red-500 text-white"
+                        className="p-2 text-sm border rounded-full bg-red-500 text-white"
                         onClick={() => setDeleteItem(item)}
+                        type="button"
                       >
                         <Trash className="h-4 w-4" />
                       </button>
@@ -276,29 +242,11 @@ export default function Models() {
 
           <div className="space-y-4">
             <Input
-              value={editItem?.name || ""}
+              value={editItem?.name || editItem?.model_name || ""}
               onChange={(e) =>
                 setEditItem({
                   ...editItem,
                   name: e.target.value,
-                })
-              }
-            />
-            <Input
-              value={editItem?.model_name || ""}
-              onChange={(e) =>
-                setEditItem({
-                  ...editItem,
-                  model_name: e.target.value,
-                })
-              }
-            />
-            <ImageUploader
-              value={editItem?.image}
-              onChange={(img) =>
-                setEditItem({
-                  ...editItem,
-                  image: img,
                 })
               }
             />
