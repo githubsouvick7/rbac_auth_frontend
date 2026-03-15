@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -50,10 +49,11 @@ export default function Brands() {
     if (!brandName.trim()) return;
 
     try {
-      const formData = new FormData();
-      formData.append("name", brandName);
-      if (image instanceof File) formData.append("image", image);
-      const res = await fetcher("/brands", "POST", formData);
+      const payload = {
+        name: brandName.trim(),
+        ...(image ? { image } : {}),
+      };
+      const res = await fetcher("/brands", "POST", payload);
 
       setItems((prev) => [res.data || res, ...prev]);
       setBrandName("");
@@ -70,7 +70,10 @@ export default function Brands() {
       const res = await fetcher(
         `/brands/${editItem._id}`,
         "PUT",
-        { name: editItem.name || editItem.brand_name },
+        {
+          name: (editItem.name || editItem.brand_name || "").trim(),
+          ...(editItem.image ? { image: editItem.image } : {}),
+        },
       );
 
       setItems((prev) =>

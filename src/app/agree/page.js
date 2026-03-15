@@ -17,10 +17,11 @@ import RichTextEditor, {
 } from "@/components/ui/rich-text-editor";
 import { fetcher } from "@/lib/fetcher";
 import { toast } from "react-toastify";
-import { Edit } from "lucide-react";
+import { Edit, Plus } from "lucide-react";
 
 const AGREE_GET_ENDPOINTS = ["/cms/agree", "/cms/agreement"];
 const AGREE_UPDATE_ENDPOINT = "/cms/agree";
+const AGREE_CREATE_ENDPOINTS = ["/cms/agree", "/cms/agreement"];
 
 const getValue = (obj, keys, fallback = "") => {
   for (const key of keys) {
@@ -39,7 +40,12 @@ const normalizeItem = (item = {}) => ({
 
 export default function AgreePage() {
   const [rows, setRows] = useState([]);
+  const [form, setForm] = useState({
+    title: "",
+    content: "",
+  });
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editItem, setEditItem] = useState(null);
 
@@ -73,6 +79,45 @@ export default function AgreePage() {
   useEffect(() => {
     loadAgree();
   }, []);
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+
+    if (!form.title.trim()) {
+      toast.error("Agree title is required");
+      return;
+    }
+
+    if (isRichTextEmpty(form.content)) {
+      toast.error("Agree content is required");
+      return;
+    }
+
+    setCreating(true);
+    const payload = {
+      title: form.title.trim(),
+      content: form.content,
+    };
+
+    let lastError = null;
+
+    for (const endpoint of AGREE_CREATE_ENDPOINTS) {
+      try {
+        const res = await fetcher(endpoint, "POST", payload);
+        const created = normalizeItem(res?.data || res || payload);
+        setRows((prev) => [created, ...prev]);
+        setForm({ title: "", content: "" });
+        toast.success("Agree section added");
+        setCreating(false);
+        return;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    toast.error(lastError?.message || "Failed to add Agree section");
+    setCreating(false);
+  };
 
   const handleSave = async () => {
     if (!editItem) return;
@@ -114,6 +159,42 @@ export default function AgreePage() {
 
   return (
     <div className="space-y-6">
+      <form
+        onSubmit={handleAdd}
+        className="bg-card border rounded-2xl p-6 shadow-sm"
+      >
+        <h2 className="text-lg font-semibold mb-4">Add Agree Section</h2>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Title</Label>
+            <Input
+              value={form.title}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, title: e.target.value }))
+              }
+              placeholder="I Agree title"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Content</Label>
+            <RichTextEditor
+              value={form.content}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, content: value }))
+              }
+              placeholder="Write the agree section content..."
+            />
+          </div>
+        </div>
+
+        <Button type="submit" className="mt-4" disabled={creating}>
+          <Plus className="h-4 w-4 mr-2" />
+          {creating ? "Adding..." : "Add Agree Section"}
+        </Button>
+      </form>
+
       <div className="bg-card border rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Agree Sections</h2>

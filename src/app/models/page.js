@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -64,12 +63,13 @@ export default function Models() {
     if (!form.name.trim() || !form.brand) return;
 
     try {
-      const formData = new FormData();
-      formData.append("name", form.name);
-      formData.append("brand", form.brand);
-      if (form.image instanceof File) formData.append("image", form.image);
+      const payload = {
+        name: form.name.trim(),
+        brand: form.brand,
+        ...(form.image ? { image: form.image } : {}),
+      };
 
-      const res = await fetcher("/models", "POST", formData);
+      const res = await fetcher("/models", "POST", payload);
       setItems((prev) => [res.data || res, ...prev]);
       setForm({ brand: "", name: "", image: "" });
       toast.success("Model added");
@@ -82,17 +82,22 @@ export default function Models() {
     if (!editItem?._id) return;
     try {
       const payload = {
-        name: editItem.name || editItem.model_name,
+        name: (editItem.name || editItem.model_name || "").trim(),
         brand:
           editItem.brand?._id ||
           editItem.brand_id?._id ||
           editItem.brand_id ||
           editItem.brand,
+        ...(editItem.image || editItem.model_image
+          ? { image: editItem.image || editItem.model_image }
+          : {}),
       };
       const res = await fetcher(`/models/${editItem._id}`, "PUT", payload);
 
       setItems((prev) =>
-        prev.map((item) => (item._id === editItem._id ? (res.data || res) : item)),
+        prev.map((item) =>
+          item._id === editItem._id ? res.data || res : item,
+        ),
       );
       setEditItem(null);
       toast.success("Model updated");
@@ -115,12 +120,14 @@ export default function Models() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleAdd} className="bg-card border rounded-2xl p-6 shadow-sm">
+      <form
+        onSubmit={handleAdd}
+        className="bg-card border rounded-2xl p-6 shadow-sm"
+      >
         <h3 className="font-semibold mb-4">Add Model</h3>
 
         <div className="grid md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label>Brand</Label>
             <Select
               value={form.brand}
               onValueChange={(value) => setForm({ ...form, brand: value })}
@@ -139,7 +146,6 @@ export default function Models() {
           </div>
 
           <div className="space-y-2">
-            <Label>Model Name</Label>
             <Input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -151,12 +157,12 @@ export default function Models() {
             value={form.image}
             onChange={(img) => setForm({ ...form, image: img })}
           />
-        </div>
 
-        <Button type="submit" className="mt-4">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Model
-        </Button>
+          <Button type="submit" className="mt-4">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Model
+          </Button>
+        </div>
       </form>
 
       <div className="bg-card border rounded-2xl p-6 shadow-sm">
@@ -184,15 +190,17 @@ export default function Models() {
             {filteredItems.length > 0 ? (
               filteredItems.map((item, index) => (
                 <tr key={item._id}>
-                  <td className="p-2">{index + 1}</td>
-                  <td className="p-2">
+                  <td className="p-2 text-center">{index + 1}</td>
+                  <td className="p-2 text-center">
                     {item.brand?.name ||
                       item.brand_id?.name ||
                       item.brand_id?.brand_name ||
                       "—"}
                   </td>
-                  <td className="p-2 font-semibold">{item.name || item.model_name}</td>
-                  <td className="p-2">
+                  <td className="p-2 font-semibold text-center ">
+                    {item.name || item.model_name}
+                  </td>
+                  <td className="p-2 text-center ">
                     {item.image || item.model_image ? (
                       <img
                         src={item.image || item.model_image}

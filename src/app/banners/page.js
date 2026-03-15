@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -73,19 +72,15 @@ export default function BannersPage() {
   );
 
   const buildBannerPayload = (data) => {
-    const hasFile = data.image instanceof File;
+    const hasImage = Boolean(data.image);
     const hasTitle = Boolean(data.title?.trim());
 
-    if (!hasFile && !hasTitle) return null;
+    if (!hasImage && !hasTitle) return null;
 
-    if (hasFile) {
-      const formData = new FormData();
-      if (hasTitle) formData.append("title", data.title.trim());
-      formData.append("image", data.image);
-      return formData;
-    }
-
-    return { title: data.title.trim() };
+    return {
+      ...(hasTitle ? { title: data.title.trim() } : {}),
+      ...(hasImage ? { image: data.image } : {}),
+    };
   };
 
   const handleAdd = async (e) => {

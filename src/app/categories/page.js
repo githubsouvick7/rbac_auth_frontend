@@ -42,10 +42,11 @@ export default function Categories() {
     if (!name.trim()) return;
 
     try {
-      const formData = new FormData();
-      formData.append("name", name);
-      if (image instanceof File) formData.append("image", image);
-      await fetcher("/categories", "post", formData);
+      const payload = {
+        name: name.trim(),
+        ...(image ? { image } : {}),
+      };
+      await fetcher("/categories", "post", payload);
 
       setName("");
       setImage("");
@@ -58,8 +59,9 @@ export default function Categories() {
 
   const handleUpdate = async () => {
     if (!editItem) return;
-      const payload = {
-      name: editItem.name || editItem.category_name,
+    const payload = {
+      name: (editItem.name || editItem.category_name || "").trim(),
+      ...(editItem.image ? { image: editItem.image } : {}),
     };
 
     try {

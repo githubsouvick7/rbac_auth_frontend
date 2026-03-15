@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { Check, ChevronsUpDown } from "lucide-react"
+import { ArrowDownWideNarrow, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,11 +56,14 @@ export function MultiSelect({
               : placeholder}
           </span>
 
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ArrowDownWideNarrow className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-full p-0">
+      <PopoverContent
+        align="start"
+        className="w-[var(--radix-popover-trigger-width)] p-0"
+      >
         <Command>
           <CommandInput placeholder="Search..." />
           <CommandEmpty>No results found.</CommandEmpty>

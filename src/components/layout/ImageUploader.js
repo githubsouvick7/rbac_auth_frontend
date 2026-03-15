@@ -1,14 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Upload, Camera } from "lucide-react";
 
 export default function ImageUploader({ value, onChange, label = "Image" }) {
   const [preview, setPreview] = useState(value || "");
   const cameraRef = useRef(null);
   const fileRef = useRef(null);
+
+  useEffect(() => {
+    setPreview(value || "");
+  }, [value]);
 
   const handleFile = (file) => {
     if (!file) return;
@@ -27,8 +30,9 @@ export default function ImageUploader({ value, onChange, label = "Image" }) {
 
     const reader = new FileReader();
     reader.onloadend = () => {
-      setPreview(reader.result);
-      onChange(file); // better to pass file instead of base64
+      const base64String = reader.result;
+      setPreview(base64String);
+      onChange(base64String);
     };
     reader.readAsDataURL(file);
   };
