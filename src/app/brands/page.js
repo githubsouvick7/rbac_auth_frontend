@@ -59,6 +59,7 @@ export default function Brands() {
       setBrandName("");
       setImage("");
       toast.success("Brand added");
+      fetchBrands();
     } catch (err) {
       toast.error(err.message);
     }
@@ -82,6 +83,7 @@ export default function Brands() {
 
       setEditItem(null);
       toast.success("Brand updated");
+      fetchBrands();
     } catch (err) {
       toast.error(err.message);
     }
@@ -96,6 +98,7 @@ export default function Brands() {
 
       setDeleteItem(null);
       toast.success("Brand deleted");
+      fetchBrands();
     } catch (err) {
       toast.error(err.message);
     }
@@ -103,13 +106,11 @@ export default function Brands() {
 
   return (
     <div className="space-y-6">
-      {/* ================= ADD BRAND ================= */}
       <form
         onSubmit={handleAdd}
         className="bg-card border rounded-2xl p-2 md:p-6 shadow-sm"
       >
         <h3 className="font-semibold mb-4">Add Brand</h3>
-
         <div className="flex flex-col md:flex-row items-center gap-4">
           <div className="space-y-2 md:w-80 w-60">
             <Input
@@ -138,13 +139,13 @@ export default function Brands() {
         </div>
       </form>
 
-      {/* ================= BRAND LIST ================= */}
       <div className="bg-card border rounded-2xl p-2 shadow-sm">
         <h3 className="font-semibold mb-4 px-2">Brand List</h3>
 
         {/* Search */}
-        <div className="mb-4">
+        <div className="mb-4 flex justify-end">
           <Input
+            className="w-full max-w-80"
             placeholder="Search by brand name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -209,7 +210,6 @@ export default function Brands() {
         </table>
       </div>
 
-      {/* ================= EDIT DIALOG ================= */}
       <Dialog open={!!editItem} onOpenChange={() => setEditItem(null)}>
         <DialogContent>
           <DialogHeader>
@@ -242,7 +242,6 @@ export default function Brands() {
         </DialogContent>
       </Dialog>
 
-      {/* ================= DELETE CONFIRM ================= */}
       <ConfirmDialog
         open={!!deleteItem}
         onClose={() => setDeleteItem(null)}

@@ -89,10 +89,8 @@ export default function Products() {
     try {
       const payload = {
         category: form.category,
-        brand_ids: form.brandIds,
-        model_ids: form.modelIds,
-        brand: form.brandIds[0],
-        model: form.modelIds[0],
+        brand: form.brandIds,
+        model: form.modelIds,
         price: Number(form.price),
         description: form.description,
       };
@@ -257,8 +255,9 @@ export default function Products() {
         </Button>
       </form>
 
-      <div className="mb-4">
+      <div className="mb-4 flex justify-end">
         <Input
+          className="w-full max-w-80"
           placeholder="Search product..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -269,6 +268,7 @@ export default function Products() {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>SL</TableHead>
               <TableHead>Brand</TableHead>
               <TableHead>Model</TableHead>
               <TableHead>Category</TableHead>
@@ -278,8 +278,9 @@ export default function Products() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredProducts?.map((item) => (
+            {filteredProducts?.map((item, index) => (
               <TableRow key={item._id}>
+                <TableCell>{index + 1}</TableCell>
                 <TableCell>
                   {getBrandLabel(item)}
                 </TableCell>

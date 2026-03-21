@@ -115,8 +115,9 @@ export default function UsersPage() {
           </Button>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 flex justify-end">
           <Input
+            className="w-full max-w-80"
             placeholder="Search by name, email, mobile..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

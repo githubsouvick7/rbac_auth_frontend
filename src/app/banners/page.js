@@ -193,8 +193,9 @@ export default function BannersPage() {
           </Button>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 flex justify-end">
           <Input
+            className="w-full max-w-80"
             placeholder="Search by banner title..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

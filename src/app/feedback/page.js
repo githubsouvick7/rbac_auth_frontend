@@ -294,12 +294,12 @@ export default function FeedbackPage() {
         <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between mb-4">
           <h2 className="text-lg font-semibold">User Feedback</h2>
 
-          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto md:justify-end">
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, message, email or phone"
-              className="sm:w-80"
+              className="w-full sm:w-80"
             />
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>

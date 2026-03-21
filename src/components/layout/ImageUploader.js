@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Upload, Camera } from "lucide-react";
+import { fetcher } from "@/lib/fetcher";
 
 export default function ImageUploader({ value, onChange, label = "Image" }) {
   const [preview, setPreview] = useState(value || "");
+  const [isUploading, setIsUploading] = useState(false);
   const cameraRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -13,28 +15,44 @@ export default function ImageUploader({ value, onChange, label = "Image" }) {
     setPreview(value || "");
   }, [value]);
 
-  const handleFile = (file) => {
+  const handleFile = async (file, input) => {
     if (!file) return;
 
     // Validate type
     if (!file.type.startsWith("image/")) {
       alert("Only image files are allowed");
+      if (input) input.value = "";
       return;
     }
 
     // Validate size (5MB)
     if (file.size > 5 * 1024 * 1024) {
       alert("Max file size is 5MB");
+      if (input) input.value = "";
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64String = reader.result;
-      setPreview(base64String);
-      onChange(base64String);
-    };
-    reader.readAsDataURL(file);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      setIsUploading(true);
+
+      const response = await fetcher("/files/upload", "POST", formData);
+      const imageUrl = response?.url;
+
+      if (!response?.success || !imageUrl) {
+        throw new Error("Image upload failed");
+      }
+
+      setPreview(imageUrl);
+      onChange(imageUrl);
+    } catch (error) {
+      alert(error.message || "Failed to upload image");
+    } finally {
+      setIsUploading(false);
+      if (input) input.value = "";
+    }
   };
 
   return (
@@ -53,21 +71,27 @@ export default function ImageUploader({ value, onChange, label = "Image" }) {
         {/* Camera Button */}
         <button
           type="button"
+          disabled={isUploading}
           onClick={() => cameraRef.current.click()}
           className="h-9 flex items-center gap-2 px-4 py-1 rounded-md border border-dashed border-input hover:bg-muted/50 transition-colors"
         >
           <Camera className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Camera</span>
+          <span className="text-sm text-muted-foreground">
+            {isUploading ? "Uploading..." : "Camera"}
+          </span>
         </button>
 
         {/* Upload Button */}
         <button
           type="button"
+          disabled={isUploading}
           onClick={() => fileRef.current.click()}
           className="h-9 flex items-center gap-2 px-4 py-1 rounded-md border border-dashed border-input hover:bg-muted/50 transition-colors"
         >
           <Upload className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Upload</span>
+          <span className="text-sm text-muted-foreground">
+            {isUploading ? "Uploading..." : "Upload"}
+          </span>
         </button>
 
         {/* Hidden Inputs */}
@@ -78,7 +102,7 @@ export default function ImageUploader({ value, onChange, label = "Image" }) {
           type="file"
           accept="image/*"
           capture="environment"
-          onChange={(e) => handleFile(e.target.files?.[0])}
+          onChange={(e) => handleFile(e.target.files?.[0], e.target)}
           className="hidden"
         />
 
@@ -87,7 +111,7 @@ export default function ImageUploader({ value, onChange, label = "Image" }) {
           ref={fileRef}
           type="file"
           accept="image/*"
-          onChange={(e) => handleFile(e.target.files?.[0])}
+          onChange={(e) => handleFile(e.target.files?.[0], e.target)}
           className="hidden"
         />
       </div>

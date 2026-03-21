@@ -168,8 +168,9 @@ export default function Models() {
       <div className="bg-card border rounded-2xl p-6 shadow-sm">
         <h3 className="font-semibold mb-4">Model List</h3>
 
-        <div className="mb-4">
+        <div className="mb-4 flex justify-end">
           <Input
+            className="w-full max-w-80"
             placeholder="Search by model name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
